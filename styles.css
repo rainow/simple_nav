@@ -223,7 +223,7 @@ header {
 .category-title {
     padding: 5px 10px;
     background-color: rgba(202, 251, 54, 0.6); /* 标题背景也设为半透明 */
-    color: white;
+    color: rgb(33, 33, 33);
     font-size: 1rem;
 }
 
@@ -250,19 +250,19 @@ header {
 /* 非内网地址的卡片样式 */
 .site-card.external {
     background-color: rgba(210, 222, 47, 0.6); /* 绿色半透明背景 */
-    color: #fff; /* 白色文字，提高可读性 */
+    color: #333; /* 白色文字，提高可读性 */
 }
 
 /* VIP1域名的卡片样式 */
 .site-card.vip1 {
     background-color: rgba(250, 222, 47, 0.6); /* 黄色半透明背景 */
-    color: #fff; /* 白色文字 */
+    color: #333; /* 白色文字 */
 }
 
 /* VIP2域名的卡片样式 */
 .site-card.vip2 {
     background-color: rgba(210, 242, 67, 0.6); /* 绿色半透明背景 */
-    color: #fff; /* 白色文字 */
+    color: #333; /* 白色文字 */
 }
 
 .site-card:hover {
