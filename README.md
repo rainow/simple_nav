@@ -3,11 +3,11 @@
 这是一个用大模型生成的，美观实用的网站导航页面，支持内外网环境自动切换，可以根据配置文件自定义网站分类和样式。
 发起这个项目的原因是，刚刚在NAS上装了个Lucky，开了一大堆端口，搞不清楚谁是谁了，就废物利用，把Lucky反向代理的默认规则转到这个静态页面来做导航。
 
-- PC端页面预览：
+- PC端页面预览（使用 config.sample.js 生成）：
 
 <img src="https://raw.githubusercontent.com/rainow/simple_nav/main/pc-preview.png" height="400" alt="PC端预览">
 
-- 移动端页面预览：
+- 移动端页面预览（使用 config.sample.js 生成）：
 
 <img src="https://raw.githubusercontent.com/rainow/simple_nav/main/mobile-preview.png" height="400" alt="移动端预览">
 
@@ -22,9 +22,13 @@
 - 从配置文件中读取网站信息并动态生成导航页面
 - 支持内外网环境自动切换（根据当前URL判断）
 - 按分类分组展示网站，支持自定义分类
-- 同一分类内，有序号的网站按序号从小到大排列，无序号的网站按网站名称拼音排序
-- 支持自定义网站图标，无图标时自动获取网站favicon
+- 顶部有分类锚点导航（chips），点击平滑滚动到对应分类
+- 搜索框输入时实时过滤本站网站（按名称、分类、域名匹配），回车仍然走所选搜索引擎
+- 同一分类内，有序号的网站按序号从小到大排列，无序号的网站按网站名称拼音排序；标记为不可用的网站排在可用网站之后
+- 分类内网站较多时自动折叠：PC 每栏默认显示 5 个，移动端 6 个，点击「显示更多」展开
+- 支持自定义网站图标，无图标时显示随机图标字符
 - 支持特殊域名使用特殊样式（可自定义哪些域名为特殊域名）
+- 支持标记网站为暂不可用（置灰，但仍可点击）
 - 美观的粒子背景效果，自动适配PC和移动设备
 - 响应式设计，完美适配不同屏幕尺寸
 
@@ -41,7 +45,7 @@
 ## 如何使用
 
 1. 克隆或下载本项目到本地
-2. 根据需要修改 `config.js` 文件，添加或修改您的网站信息
+2. 复制 `config.sample.js` 为 `config.js`，然后根据需要修改 `config.js` 文件，添加或修改您的网站信息
 3. 在浏览器中打开 `index.html` 文件即可使用导航页面
 4. 如果需要部署到服务器，只需将所有文件上传到服务器即可
 
@@ -52,8 +56,8 @@
 ```javascript
 // 网站导航配置
 const navConfig = [
-  // [name, url, internalUrl, category, order, icon]
-  ["网站名称", "外网访问地址", "内网访问地址", "分类名称", 排序序号, "图标URL"],
+  // [name, url, internalUrl, category, order, icon, unavailable]
+  ["网站名称", "外网访问地址", "内网访问地址", "分类名称", 排序序号, "图标URL", false],
   // 例如:
   ["GitHub", "https://github.com/", "", "开发工具", 1, "https://github.com/favicon.ico"],
 ];
@@ -76,7 +80,8 @@ const internalNetworkPatterns = ["192.168", "127.0.0.1", "localhost"];
    - `internalUrl`: 内网访问地址（可选，如果为空则内网环境也使用外网地址）
    - `category`: 分类名称（可选，默认为"其他"）
    - `order`: 排序序号（可选，同一分类内按序号排序，无序号的按拼音排序）
-   - `icon`: 图标URL（可选，如果为空则尝试获取网站favicon）
+   - `icon`: 图标URL（可选，如果为空则显示随机图标字符）
+   - `unavailable`: 是否暂不可用（可选，`true` 时卡片置灰，并排在可用网站之后）
 
 2. **vip1Domains**: VIP1域名列表，这些域名的网站会使用黄色背景样式
 
@@ -93,10 +98,12 @@ const internalNetworkPatterns = ["192.168", "127.0.0.1", "localhost"];
 - `.site-card.external` - 其他外网网站的样式
 - `.category-title` - 分类标题样式
 - `.search-input`, `.search-button` - 搜索框和按钮样式
+- `.category-nav`, `.category-chip` - 顶部分类锚点导航样式
+- `.category-toggle` - 分类折叠按钮样式
 
 ## 示例配置
 
-项目中包含了一个 `config.sample.js` 文件，其中有常见网站的示例配置，您可以参考这个文件来创建自己的配置。
+项目中包含了一个 `config.sample.js` 文件，其中有常见网站的示例配置，您可以参考这个文件来创建自己的配置。README 中的预览图也是用 `config.sample.js` 生成的，不包含任何个人配置。
 
 ## 浏览器兼容性
 

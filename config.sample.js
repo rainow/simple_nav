@@ -1,11 +1,12 @@
 // 网站导航配置文件示例
-// 格式: [name, url, internalUrl, category, order, icon]
+// 格式: [name, url, internalUrl, category, order, icon, unavailable]
 // name: 网站名称
 // url: 外网访问地址
 // internalUrl: 内网访问地址（如果没有，可以留空）
 // category: 分类（如果没有指定，默认为"其他"）
 // order: 排序序号（同一分类内，序号小的排在前面；没有序号的按拼音排序）
-// icon: 图标URL（如果没有，会尝试获取网站的favicon）
+// icon: 图标URL（如果没有，显示随机图标字符）
+// unavailable: 暂不可用（true 时置灰、排在可用站点之后；可省略，默认 false）
 
 const navConfig = [
   // 搜索引擎
@@ -40,7 +41,8 @@ const navConfig = [
   ["Trello", "https://trello.com/", "", "工具网站", 4, "https://trello.com/favicon.ico"],
   ["Slack", "https://slack.com/", "", "工具网站", 5, "https://slack.com/favicon.ico"],
   ["Microsoft 365", "https://www.office.com/", "", "工具网站", 6, "https://www.office.com/favicon.ico"],
-  ["Google Drive", "https://drive.google.com/", "", "工具网站", 7, "https://drive.google.com/favicon.ico"]
+  ["Google Drive", "https://drive.google.com/", "", "工具网站", 7, "https://drive.google.com/favicon.ico"],
+  ["Docker Hub", "https://hub.docker.com/", "", "工具网站", 8, "https://hub.docker.com/favicon.ico", true]
 ];
 
 // VIP1域名列表 - 使用黄色背景

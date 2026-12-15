@@ -3,19 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <meta http-equiv="Pragma" content="no-cache">
     <title>网站导航</title>
     <link rel="icon" href="./favicon.png" type="image/png">
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=20261215b">
 </head>
 <body>
     <div class="container">
+        <!-- 添加环境切换按钮 -->
+        <div id="network-toggle" class="network-toggle">
+            <div class="network-toggle-slider"></div>
+        </div>
+
         <canvas id="tsparticles"></canvas>
         <div id="content" class="content">
             <header>
                 <div class="search-container">
                     <form id="search-form" class="search-form" action="" method="get" target="_blank">
                         <div class="search-input-container">
-                            <input type="text" id="search-input" class="search-input" placeholder="输入搜索内容..." name="q">
+                            <input type="text" id="search-input" class="search-input" placeholder="输入搜索内容..." name="q" title="输入关键词过滤本站服务，回车搜索">
                             <div class="search-engines">
                                 <label class="search-engine-option">
                                     <input type="radio" name="search-engine" value="baidu" checked>
@@ -25,6 +32,10 @@
                                     <input type="radio" name="search-engine" value="google">
                                     <span>谷歌</span>
                                 </label>
+                                <label class="search-engine-option">
+                                    <input type="radio" name="search-engine" value="direct">
+                                    <span>直达</span>
+                                </label>
                             </div>
                             <button type="submit" class="search-button">搜索</button>
                         </div>
@@ -32,6 +43,9 @@
                 </div>
             </header>
             
+            <!-- 分类锚点导航 -->
+            <div id="category-nav" class="category-nav"></div>
+
             <div id="nav-container" class="categories-container">
                 <!-- 导航内容将通过JavaScript动态生成 -->
             </div>
@@ -49,7 +63,7 @@
         function getRandomIconChar() {
             return iconChars[Math.floor(Math.random() * iconChars.length)];
         }
-        
+
         // 按拼音排序函数
         function sortByPinyin(a, b) {
             return a.name.localeCompare(b.name, 'zh-CN');
@@ -139,8 +153,14 @@
                         searchUrl = `https://www.baidu.com/s?wd=${encodeURIComponent(searchTerm)}`;
                     } else if (searchEngine === 'google') {
                         searchUrl = `https://www.google.com/search?q=${encodeURIComponent(searchTerm)}`;
+                    } else if (searchEngine === 'direct') {
+                        // 直达模式：直接跳转到输入的网址
+                        let targetUrl = searchTerm;
+                        if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+                            targetUrl = 'https://' + targetUrl;
+                        }
+                        searchUrl = targetUrl;
                     }
-
                     window.open(searchUrl, '_blank');
                 } else {
                     alert('搜索词为空');
@@ -164,14 +184,36 @@
             });
         }
 
+        // 本地服务实时过滤：输入时隐藏不匹配的卡片，清空恢复
+        function setupLocalFilter() {
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', function() {
+                const term = this.value.trim().toLowerCase();
+                document.querySelectorAll('.category-section').forEach(section => {
+                    let visible = 0;
+                    section.querySelectorAll('.site-card').forEach(card => {
+                        const match = !term || (card.dataset.search || '').includes(term);
+                        card.classList.toggle('filter-hidden', !match);
+                        if (match) visible++;
+                    });
+                    section.classList.toggle('filtering', !!term);
+                    section.classList.toggle('no-match', !!term && visible === 0);
+                    const chip = document.querySelector(`.category-chip[data-target="${section.id}"]`);
+                    if (chip) chip.classList.toggle('no-match', !!term && visible === 0);
+                });
+            });
+        }
+
         // 处理并显示导航数据
-        function processNavData() {
+        async function processNavData() {
             // 按分类分组
             const categoryMap = {};
             
-            // 检查当前是否在内网环境
+            // 检查当前是否在内网环境 - 直接判断URL中是否存在i=1参数
             const currentUrl = window.location.href;
-            const isInternalNetwork = internalNetworkPatterns && internalNetworkPatterns.some(pattern => currentUrl.includes(pattern));
+            const isInternalNetwork = currentUrl.includes('i=1');
+
+            console.log("内网环境判断结果:", isInternalNetwork ? "内网环境" : "外网环境");
 
             navConfig.forEach(site => {
                 const name = site[0];
@@ -180,6 +222,7 @@
                 const category = site[3] || "其他"; // 如果没有分类，默认为"其他"
                 const order = site[4];
                 const icon = site[5] || "";
+                const unavailable = site[6] === true; // 暂不可用：置灰但仍可点击
 
                 // 根据当前环境选择合适的URL
                 let actualUrl = url;
@@ -191,8 +234,8 @@
                     categoryMap[category] = [];
                 }
 
-                // 判断是否为内网URL
-                const isInternalUrl = internalNetworkPatterns && internalNetworkPatterns.some(pattern => actualUrl.includes(pattern));
+                // 判断是否为内网URL (保留这个判断用于样式区分)
+                const isInternalUrl = actualUrl.includes('192.168.');
 
                 categoryMap[category].push({
                     name,
@@ -202,54 +245,72 @@
                     category,
                     order,
                     icon,
-                    isInternalUrl
+                    isInternalUrl,
+                    unavailable
                 });
             });
             
             // 获取导航容器
             const navContainer = document.getElementById('nav-container');
-            
+            const categoryNav = document.getElementById('category-nav');
+            // 移动端一行 3 个、PC 一行 4~5 个，所以移动端多放一个再折叠
+            const MAX_VISIBLE = window.matchMedia('(max-width: 768px)').matches ? 6 : 5;
+
+            // 排序：先按可用状态（不可用放后面），再按 order 数字，没有 order 的按拼音
+            function compareSites(a, b) {
+                if (a.unavailable !== b.unavailable) {
+                    return a.unavailable ? 1 : -1;
+                }
+                const aHasOrder = a.order !== undefined && a.order !== null && a.order !== "";
+                const bHasOrder = b.order !== undefined && b.order !== null && b.order !== "";
+                if (aHasOrder && bHasOrder) {
+                    return a.order - b.order;
+                }
+                if (aHasOrder !== bHasOrder) {
+                    return aHasOrder ? -1 : 1;
+                }
+                return a.name.localeCompare(b.name, 'zh-CN');
+            }
+
+            let categoryIndex = 0;
+
             // 遍历分类
             for (const category in categoryMap) {
-                const sites = categoryMap[category];
-                
-                // 分类内排序：先按order排序，没有order的按拼音排序
-                const sitesWithOrder = sites.filter(site => site.order !== undefined && site.order !== null && site.order !== "");
-                const sitesWithoutOrder = sites.filter(site => site.order === undefined || site.order === null || site.order === "");
-                
-                // 有序号的按序号排序
-                sitesWithOrder.sort((a, b) => a.order - b.order);
-                
-                // 无序号的按拼音排序
-                sitesWithoutOrder.sort(sortByPinyin);
-                
-                // 合并排序后的数组
-                const sortedSites = [...sitesWithOrder, ...sitesWithoutOrder];
-                
+                const sortedSites = categoryMap[category].slice().sort(compareSites);
+                const sectionId = 'cat-' + categoryIndex++;
+
                 // 创建分类区域
                 const categorySection = document.createElement('div');
                 categorySection.className = 'category-section';
-                
+                categorySection.id = sectionId;
+
                 // 创建分类标题
                 const categoryTitle = document.createElement('h2');
                 categoryTitle.className = 'category-title';
-                categoryTitle.textContent = category;
+                categoryTitle.textContent = `${category} (${sortedSites.length})`;
                 categorySection.appendChild(categoryTitle);
-                
+
                 // 创建网站网格
                 const siteGrid = document.createElement('div');
                 siteGrid.className = 'site-grid';
-                
+
                 // 添加网站卡片
-                sortedSites.forEach(site => {
+                sortedSites.forEach((site, index) => {
                     // 创建网站链接
                     const siteLink = document.createElement('a');
                     siteLink.className = 'site-card';
                     siteLink.href = site.url;
                     siteLink.target = '_blank';
-                    
+
                     // 根据URL类型设置样式
                     const hostname = new URL(site.url).hostname;
+                    siteLink.dataset.search = [site.name, site.category, hostname].join(' ').toLowerCase();
+
+                    // 超过 MAX_VISIBLE 的卡片默认折叠
+                    if (index >= MAX_VISIBLE) {
+                        siteLink.classList.add('extra');
+                    }
+
                     if (site.isInternalUrl) {
                         // 内网地址使用默认样式
                     } else if (vip1Domains && vip1Domains.some(domain => hostname.includes(domain))) {
@@ -258,6 +319,12 @@
                         siteLink.classList.add('vip2');
                     } else {
                         siteLink.classList.add('external');
+                    }
+
+                    // 暂不可用：置灰，但保持可点击
+                    if (site.unavailable) {
+                        siteLink.classList.add('unavailable');
+                        siteLink.title = site.name + ' · 暂不可用';
                     }
 
                     // 创建网站图标
@@ -273,69 +340,104 @@
                         };
                         siteLink.appendChild(iconImg);
                     } else {
-                        // 没有图标，尝试获取网站的favicon
-                        const siteUrl = new URL(site.url);
-                        const origin = siteUrl.origin;
-
-                        // 创建图标元素
-                        const iconImg = document.createElement('img');
-                        iconImg.className = 'site-icon';
-                        iconImg.alt = site.name;
-
-                        // 尝试多种常见的favicon路径
-                        const tryFaviconPaths = [
-                            `${origin}/favicon.png`,
-                            `${origin}/favicon.ico`
-                        ];
-
-                        // 尝试加载第一个路径
-                        iconImg.src = tryFaviconPaths[0];
-                        let currentPathIndex = 0;
-
-                        // 当图标加载失败时，尝试下一个路径
-                        iconImg.onerror = function() {
-                            currentPathIndex++;
-                            // 如果还有路径可以尝试
-                            if (currentPathIndex < tryFaviconPaths.length) {
-                                this.src = tryFaviconPaths[currentPathIndex];
-                            } else {
-                                // 所有路径都失败，显示随机字符
-                                this.outerHTML = `<div class="site-icon">${getRandomIconChar()}</div>`;
-                            }
-                        };
-
-                        siteLink.appendChild(iconImg);
+                        // 没有配置图标，直接使用字符兜底，避免向各站点探测 favicon
+                        const fallbackIcon = document.createElement('div');
+                        fallbackIcon.className = 'site-icon';
+                        fallbackIcon.textContent = getRandomIconChar();
+                        siteLink.appendChild(fallbackIcon);
                     }
-                    
+
                     // 创建网站名称
                     const siteName = document.createElement('div');
                     siteName.className = 'site-name';
                     siteName.textContent = site.name;
                     siteLink.appendChild(siteName);
-                    
+
                     // 创建网站URL
                     const siteUrl = document.createElement('div');
                     siteUrl.className = 'site-url';
-                    siteUrl.textContent = new URL(site.url).hostname;
+                    siteUrl.textContent = hostname;
                     siteLink.appendChild(siteUrl);
-                    
+
                     // 添加到网格
                     siteGrid.appendChild(siteLink);
                 });
-                
+
                 // 添加网格到分类区域
                 categorySection.appendChild(siteGrid);
-                
+
+                // 超过 MAX_VISIBLE 个时折叠
+                if (sortedSites.length > MAX_VISIBLE) {
+                    const toggle = document.createElement('button');
+                    toggle.type = 'button';
+                    toggle.className = 'category-toggle';
+                    toggle.textContent = `显示更多 (${sortedSites.length - MAX_VISIBLE})`;
+                    toggle.addEventListener('click', () => {
+                        const expanded = categorySection.classList.toggle('expanded');
+                        toggle.textContent = expanded ? '收起' : `显示更多 (${sortedSites.length - MAX_VISIBLE})`;
+                    });
+                    categorySection.appendChild(toggle);
+                }
+
                 // 添加分类区域到导航容器
                 navContainer.appendChild(categorySection);
+
+                // 分类锚点
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'category-chip';
+                chip.dataset.target = sectionId;
+                chip.textContent = category;
+                chip.addEventListener('click', () => {
+                    const target = document.getElementById(sectionId);
+                    const nav = document.getElementById('category-nav');
+                    const top = target.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 8;
+                    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                });
+                categoryNav.appendChild(chip);
             }
 
             setupSearchForm();
+            setupLocalFilter();
             initTsParticles();
         }
         
         // 页面加载完成后处理导航数据
-        document.addEventListener('DOMContentLoaded', processNavData);
+        document.addEventListener('DOMContentLoaded', () => {
+            processNavData();
+            setupNetworkToggle();
+        });
+
+        // 设置网络环境切换按钮
+        function setupNetworkToggle() {
+            const toggleBtn = document.getElementById('network-toggle');
+            const currentUrl = window.location.href;
+            const urlObj = new URL(currentUrl);
+
+            // 检查当前URL是否包含i=1参数
+            const isInternal = urlObj.searchParams.has('i') && urlObj.searchParams.get('i') === '1';
+
+            // 根据当前环境设置按钮状态
+            if (isInternal) {
+                toggleBtn.classList.add('internal');
+            }
+
+            // 添加点击事件
+            toggleBtn.addEventListener('click', () => {
+                const newUrl = new URL(window.location.href);
+
+                if (newUrl.searchParams.has('i') && newUrl.searchParams.get('i') === '1') {
+                    // 当前是内网环境，切换到外网环境
+                    newUrl.searchParams.delete('i');
+                } else {
+                    // 当前是外网环境，切换到内网环境
+                    newUrl.searchParams.set('i', '1');
+                }
+
+                // 跳转到新URL
+                window.location.href = newUrl.toString();
+            });
+        }
     </script>
 
     <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>

@@ -67,8 +67,7 @@ header {
     flex: 1;
     padding: 10px 15px;
     border: 1px solid #ddd;
-    border-right: none;
-    border-radius: 4px 0 0 4px;
+    border-radius: 4px;
     font-size: 16px;
     outline: none;
     background-color: rgba(255, 255, 255, 0.7); /* 添加半透明背景 */
@@ -81,7 +80,7 @@ header {
     background-color: rgba(202, 251, 54, 0.9);
     color: white;
     border: none;
-    border-radius: 0 4px 4px 0;
+    border-radius: 4px;
     cursor: pointer;
     font-size: 16px;
     transition: background-color 0.2s;
@@ -202,7 +201,7 @@ header {
     gap: 10px;
     width: 100%;
     background-color: rgba(245, 245, 245, 0.2); /* 半透明背景 */
-    padding: 20px;
+    padding: 10px;
     border-radius: 8px;
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
@@ -229,7 +228,7 @@ header {
 
 .site-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     gap: 6px;
     padding: 8px;
 }
@@ -244,7 +243,8 @@ header {
     background-color: rgba(249, 249, 249, 0.4); /* 卡片背景也设为半透明 */
     text-decoration: none;
     color: #333;
-    height: 100%;
+    height: 68px;
+    overflow: hidden;
 }
 
 /* 非内网地址的卡片样式 */
@@ -289,6 +289,16 @@ header {
     box-shadow: 0 2px 5px rgba(255, 255, 255, 0.1);
 }
 
+/* 暂不可用：置灰但仍可点击 */
+.site-card.unavailable {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
+
+.site-card.unavailable:hover {
+    opacity: 0.75;
+}
+
 .site-icon {
     width: 24px;
     height: 24px;
@@ -309,23 +319,108 @@ header {
     margin-bottom: 2px;
     font-size: 0.75rem;
     line-height: 1.1;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .site-url {
     font-size: 0.65rem;
     color: #666;
     text-align: center;
-    word-break: break-all;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 分类锚点导航 */
+.category-nav {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    margin: 0 10px 10px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.category-chip {
+    width: 64px;
+    padding: 4px 0;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border: none;
+    border-radius: 12px;
+    background-color: rgba(202, 251, 54, 0.6);
+    color: #333;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.category-chip:hover {
+    background-color: rgba(202, 251, 54, 0.95);
+}
+
+.category-chip.no-match {
+    opacity: 0.4;
+}
+
+/* 栏目内超过 5 个时的折叠 */
+.category-section:not(.expanded):not(.filtering) .site-card.extra {
+    display: none;
+}
+
+.category-toggle {
+    display: block;
+    margin: 0 auto 8px;
+    padding: 3px 12px;
+    border: none;
+    border-radius: 12px;
+    background-color: rgba(202, 251, 54, 0.6);
+    color: #333;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.category-toggle:hover {
+    background-color: rgba(202, 251, 54, 0.95);
+}
+
+.category-section.filtering .category-toggle {
+    display: none;
+}
+
+/* 本地搜索过滤 */
+.site-card.filter-hidden {
+    display: none !important;
+}
+
+.category-section.no-match {
+    display: none;
 }
 
 /* 移动端样式 */
 @media (max-width: 768px) {
-    .site-grid {
-        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    }
-
     .category-section {
         width: 100%; /* 移动端每个分类占据整行 */
+    }
+
+    .category-nav {
+        gap: 4px;
+        padding: 8px;
     }
 
     .search-input-container {
@@ -363,11 +458,13 @@ header {
     }
 }
 
-@media (min-width: 1200px) {
-    .site-grid {
-        grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+/* 窄 PC（如浏览器 tab 放左侧）：分类改为整行，保证 6 个卡片仍是一行 */
+@media (min-width: 769px) and (max-width: 1199px) {
+    .category-section {
+        width: 100%;
     }
 }
+
 
 /* 粒子背景样式 */
 #tsparticles {
@@ -377,4 +474,56 @@ header {
     width: 100%;
     height: 100%;
     z-index: -1;
+}
+/* 环境切换按钮样式 */
+.network-toggle {
+    position: fixed;
+    top: 30px;
+    left: 15px;
+    z-index: 1000;
+    width: 20px;
+    height: 40px;
+    background-color: #ddd;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.network-toggle-slider {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background-color: white;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+.network-toggle.internal {
+    background-color: #4CAF50;
+}
+
+.network-toggle.internal .network-toggle-slider {
+    top: 22px;
+}
+
+/* 确保在移动端显示 */
+@media (max-width: 768px) {
+    .network-toggle {
+        width: 25px;
+        height: 50px;
+        top: 50px;
+        left: 5px;
+    }
+
+    .network-toggle-slider {
+        width: 21px;
+        height: 21px;
+    }
+
+    .network-toggle.internal .network-toggle-slider {
+        top: 25px;
+    }
 }
